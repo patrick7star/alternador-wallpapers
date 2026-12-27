@@ -19,8 +19,6 @@ mod configuracao;
 mod constantes;
 mod comunicacao;
 mod linque;
-#[allow(unused)]
-mod alternador;
 
 // Biblioteca externas:
 #[allow(warnings)]
