@@ -1,4 +1,4 @@
-VERSAO 	= 1.0.1
+VERSAO 	= 1.0.2
 CAMINHO  = ../versões/personalizacao
 
 salva:
@@ -14,7 +14,8 @@ debug:
 	cargo build --verbose
 
 release-cargo:
-	cargo build --verbose --release
+	RUST_CODES=$(CODES)/rust-codes \
+		cargo build --verbose --release
 
 cria-raiz:
 	@mkdir -p target/debug target/release
@@ -22,10 +23,11 @@ cria-raiz:
 # Como todas bibliotecas já estão compiladas, tal processo é bem mais rápido.
 # Ele compila o objeto do'main' somente, e linca nos compilados.
 release-rustc: cria-raiz
-	@rustc --edition 2021 --crate-name alterandor_wallpapers src/main.rs \
+	RUST_CODES=$(CODES)/rust-codes \
+	rustc --edition 2021 --crate-name alterandor_wallpapers src/main.rs \
 	-C opt-level=3 -C opt-level=z	-C strip=symbols								\
 	-Llib/linux_x86_64																	\
-		--extern 'utilitarios=lib/linux_x86_64/libutilitarios.rlib'			\
+		--extern "utilitarios=lib/linux_x86_64/libutilitarios.rlib"			\
 		--extern 'date_time=lib/linux_x86_64/libdate_time.rlib'				\
 		--extern 'lazy_static=lib/linux_x86_64/liblazy_static.rlib'			\
 		--extern 'regex=lib/linux_x86_64/libregex.rlib'							\
