@@ -17,7 +17,8 @@ DESTINO = Path("lib", nome_do_diretorio, "binaries")
 if __debug__:
 	DIRETORIO_FONTE = Path("target/debug/deps")
 else:
-	DIRETORIO_FONTE = Path("target/release/deps")
+   print("As cópias serão da versão release, pois a flag '-OO' foi acionada.")
+   DIRETORIO_FONTE = Path("target/release/deps")
 PADRAO = DIRETORIO_FONTE.joinpath("lib*.rlib")
 
 if __debug__:
@@ -45,20 +46,6 @@ def cria_diretorio_se_necessario() -> None:
    finally:
       assert(DESTINO.exists())
 
-
-def realiza_copia_de_todos_bibliotecas_disponiveis() -> None:
-   contador = 0
-
-   print("Realizando copia dos binários ...")
-
-   for caminho in glob.glob(str(PADRAO)):
-      caminho = Path(caminho)
-      print('\t\b\b-', caminho.name) 
-      shutil.copy2(caminho, DESTINO)
-      contador += 1
-
-   print("\n... para '%s'." % DESTINO)
-   print("Todas %d libs foram copiadas com sucesso." % contador)
 
 def apara_este_grande_id_do_nome(caminho: Path) -> Path:
    """
@@ -127,9 +114,8 @@ def salva_depedencias_ja_compiladas() -> None:
    com as lib já compilada, então linca(hardlink) ao diretório de 'lib' que 
    representa o sistema e arquitetura do processador.
    """
-   #regex = "target/release/deps/*.rlib"
    regex = str(PADRAO)
-   lista_das_novas_fontes = glob.glob(regex)
+   #lista_das_novas_fontes = glob.glob(regex)
    SETA_UNICODE = '\u27fe'
 
    print(
@@ -137,7 +123,8 @@ def salva_depedencias_ja_compiladas() -> None:
       "nome mais limpo."
    )
 
-   for entrada in lista_das_novas_fontes:
+   #for entrada in lista_das_novas_fontes:
+   for entrada in bibliotecas_compiladas_no_projetos():
       In = Path(entrada)
       Out = apara_este_grande_id_do_nome(In)
       base = DESTINO.parent
@@ -152,33 +139,33 @@ def salva_depedencias_ja_compiladas() -> None:
 
    print("\n... processo terminado.\n")
 
+def bibliotecas_compiladas_no_projetos() -> list[Path]:
+   output = []
+   RAIZ_DE_VARREDURA = Path("./target")
+
+   assert RAIZ_DE_VARREDURA.exists()
+
+   for (raiz, _, arquivos) in os.walk(RAIZ_DE_VARREDURA):
+      for arquivo in arquivos:
+         if arquivo.endswith(".rlib"):
+            caminho = Path(raiz).joinpath(arquivo)
+
+            if caminho.exists():
+               output.append(caminho)
+   return output
 # === === ===  === === === === === === === === === === === === === === ====
 #                       Testes unitários
 # === === ===  === === === === === === === === === === === === === === ====
 import unittest
 
-class Unitarios(unittest.TestCase):
-   def setUp(self):
-      if DESTINO.exists():
-         shutil.rmtree(DESTINO)
-         print("Restante da última execução removido.")
-
-   def tearDown(self):
-      existencia = DESTINO.exists()
-      print("Caminho '{}' ainda existe? {}".format(DESTINO, existencia))
-      self.assertTrue(DESTINO.exists())
-      print("\t\b\bremovendo", end=" ... ")
-      shutil.rmtree(DESTINO)
-      self.assertFalse(DESTINO.exists())
-      print("feito.")
-      shutil.rmtree(DESTINO.parent)
-      self.assertFalse(DESTINO.exists())
-      
-   def construcao_do_script(self):
-      cria_diretorio_se_necessario()
-      realiza_copia_de_todos_bibliotecas_disponiveis()
-      #renomea_todos_libs_copiadas()
-      cria_hard_linques_sem_o_codigo()
+class NovaAbordagemDeVarredura(unittest.TestCase):
+   def runTest(self):
+      for (raiz, dirs, arquivos) in os.walk("./target"):
+         for arquivo in arquivos:
+            if arquivo.endswith(".rlib"):
+               caminho = Path(raiz).joinpath(arquivo)
+               self.assertTrue(caminho.exists())
+               print(caminho)
 
 class SalvaDependenciasJaCompiladas(unittest.TestCase):
    """
@@ -208,17 +195,6 @@ class SalvaDependenciasJaCompiladas(unittest.TestCase):
 # === === ===  === === === === === === === === === === === === === === ====
 #                       Execução do Script
 # === === ===  === === === === === === === === === === === === === === ====
-def metodo_antigo():
-   print(
-      """
-      \rProcesso de cópia das 'libs' que foram geradas na compilação nesta 
-      \rmáquina. Assim, não é preciso refazer isso sempre, nesta máquina, ou 
-      \rem outras com configuração parecida."""
-   )
-   cria_diretorio_se_necessario()
-   realiza_copia_de_todos_bibliotecas_disponiveis()
-   cria_hard_linques_sem_o_codigo()
-
 if __name__ == "__main__":
    print(
       """
