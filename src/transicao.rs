@@ -8,7 +8,7 @@ mod resolve_repeticoes;
 use std::str::FromStr;
 use std::time::Duration;
 use std::env;
-use std::path::{PathBuf};
+use std::path::{Path, PathBuf};
 use std::ffi::{OsString, OsStr};
 use std::process::{Output, Command};
 // Própria lib.
@@ -301,7 +301,7 @@ fn parte_v(caminho:PathBuf) -> PathBuf {
    // ambiente que está inserido.
    let ambiente = match env::var("XDG_CURRENT_DESKTOP") {
       Ok(a) => {
-         if a == "ubuntu:GNOME"
+         if a == "ubuntu:GNOME" || a == "GNOME"
             { "org.gnome.desktop.background" }
          else if a == "MATE"
             { "org.mate.background" }
@@ -337,18 +337,50 @@ fn parte_v(caminho:PathBuf) -> PathBuf {
    return caminho;
 } 
 
+/* Função específica para um sistema e um ambiente gráfico. Muda tanto para 
+ * o modo 'dark' como o 'light', também muda a visualização para uma que 
+ * estica o wallpaper. */
+fn muda_wallpaper_no_ambiente_gnome_fedora(input: &Path)
+{
+   let esquema ="org.gnome.desktop.background"; 
+   let atributo = "picture-uri";
+   let caminhostr = input.to_str().unwrap();
+
+   // Muda a versão dark. Aparentemente, o GNOME Fedora tem ambos.
+   Command::new("gsettings")
+      .arg("set").arg("org.gnome.desktop.background")
+      .arg("picture-uri-dark").arg(caminhostr)
+      .spawn().unwrap().wait().unwrap();
+	/* Constituindo o comando que roda, então executando ele ...*/
+   Command::new("gsettings")
+	.args(["set", esquema, atributo, caminhostr].into_iter())
+   .spawn().unwrap().wait().unwrap();
+}
+
+// O mesmo que acima, porém pensado e testado para o ambiente Ubuntu MATE.
+fn muda_wallpaper_no_ambiente_mate_ubuntu(input: &Path)
+{
+   let esquema = "org.mate.background";
+   let atributo = "picture-filename";
+   let caminhostr = input.to_str().unwrap();
+
+   Command::new("gsettings")
+	.args(["set", esquema, atributo, caminhostr].into_iter())
+   .spawn().unwrap().wait().unwrap();
+}
+
 /* Trecho cuida essencialmente da mudança da atual transição para uma nova
  * que é passada como argumento. */
 fn executa_transicao_de_wallpaper(input: PathBuf, input_a: PathBuf) {
 	let caminho = input.as_path();
-	// Tupla de argumentos levando em conta o ambiente gráficos.
-   let (chave, atributo) =  match env::var("XDG_CURRENT_DESKTOP")
+
+   match env::var("XDG_CURRENT_DESKTOP")
 	{
 		Ok(ambiente_grafico) => {
-			if ambiente_grafico == "ubuntu:GNOME"
-				{ ("org.gnome.desktop.background", "picture-uri") }
+         if ambiente_grafico.contains("GNOME")
+            { muda_wallpaper_no_ambiente_gnome_fedora(caminho); }
 			else if ambiente_grafico == "MATE"
-				{ ("org.mate.background", "picture-filename") }
+				{ muda_wallpaper_no_ambiente_mate_ubuntu(caminho); }
 			else { 
             panic!(
                "não implementado para tal ambiente '{}'!", 
@@ -357,11 +389,6 @@ fn executa_transicao_de_wallpaper(input: PathBuf, input_a: PathBuf) {
          }
 		} Err(erro_msg) => { panic!("Possível error: {erro_msg:}"); }
 	};
-
-	/* Constituindo o comando que roda, então executando ele ...*/
-   Command::new("gsettings")
-	.args(["set", chave, atributo, caminho.to_str().unwrap()].into_iter())
-   .spawn().unwrap().wait().unwrap();
 
 	/* Mensagem explicando o que foi realizado acima. */
 	let nova_selecao = input.file_name().unwrap();
