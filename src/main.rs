@@ -97,8 +97,9 @@ fn pausa_aleatoria() {
 }
 
 fn desenha_cabecalho(msg: &str) {
-   let padrao = Largura(40);
-   let Largura(a) = terminal_largura().unwrap_or(padrao);
+   // let padrao = Largura(40);
+   // let Largura(a) = terminal_largura().unwrap_or(padrao);
+   let a = 70;
    let b = msg.len();
    let n = ((a as usize - b) / 2) as usize;
    let bar = &"~".repeat(n);
