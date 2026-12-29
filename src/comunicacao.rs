@@ -57,13 +57,9 @@ pub fn receptor() -> JoinHandle<()> {
 }
 
 
-fn caminho_da_tubulacao() -> PathBuf {
 // Caminho do 'named pipe' tratado neste módulo.
-   const ARQUIVO: &str = "./ativo";
-   let output = computa_caminho(ARQUIVO);
-
-   output
-}
+fn caminho_da_tubulacao() -> PathBuf 
+   { return computa_caminho("./data/ativo") }
 
 fn caminho_da_tubulacao_cstr() -> CString {
 // O mesmo que o acima, porém transforma o caminho em algo compatível com C.
