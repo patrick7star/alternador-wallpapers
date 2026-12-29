@@ -12,8 +12,6 @@ extern crate utilitarios;
 // Módulos do próprio projeto:
 mod banco_de_dados;
 mod transicao;
-mod atualizacoes;
-mod comparacao;
 mod notificacoes;
 mod configuracao;
 mod constantes;
@@ -24,7 +22,7 @@ mod linque;
 #[allow(warnings)]
 use utilitarios::aleatorio::sortear;
 use utilitarios::legivel::{tempo_legivel};
-use utilitarios::terminal::{terminal_largura, Largura};
+use utilitarios::terminal::{terminal_dimensao};
 // Bibliotecas do Rust:
 use std::time::{Instant, Duration};
 use std::thread::sleep;
@@ -37,9 +35,7 @@ use transicao::{
    alterna_transicao,
    duracao_atual_transicao
 };
-use atualizacoes::atualiza_xmls;
 use constantes::*;
-
 
 
 fn main() {
@@ -97,9 +93,7 @@ fn pausa_aleatoria() {
 }
 
 fn desenha_cabecalho(msg: &str) {
-   // let padrao = Largura(40);
-   // let Largura(a) = terminal_largura().unwrap_or(padrao);
-   let a = 70;
+   let (_, a) = terminal_dimensao();
    let b = msg.len();
    let n = ((a as usize - b) / 2) as usize;
    let bar = &"~".repeat(n);
@@ -214,10 +208,6 @@ fn execucao_continua_da_transicao() {
             tempo_legivel(tempo_restante.as_secs(), true)
          );
       }
-
-      /* Possívelmente realizando uma atualização dos arquivlos de
-       * transições XMLs no diretório onde ficam. */
-      if false { atualiza_xmls(); } // desabilitado por enquanto
 
       // intercalar os loops à cada, aproximadamente, 1 min.
       sleep(Duration::from_secs(sortear::u64(30..=60)));
