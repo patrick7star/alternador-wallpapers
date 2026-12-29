@@ -24,7 +24,7 @@ cria-raiz:
 # Ele compila o objeto do'main' somente, e linca nos compilados.
 release-rustc: cria-raiz
 	RUST_CODES=$(CODES)/rust-codes \
-	rustc --edition 2021 --crate-name alterandor_wallpapers src/main.rs \
+	rustc --edition 2021 --crate-name alterandor_wallpapers src/main.rs  \
 	-C opt-level=3 -C opt-level=z	-C strip=symbols								\
 	-Llib/linux_x86_64																	\
 		--extern "utilitarios=lib/linux_x86_64/libutilitarios.rlib"			\
