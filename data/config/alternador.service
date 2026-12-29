@@ -2,7 +2,7 @@
 Description=Programa alternador de wallpapers automático
 
 [Service]
-Type=oneshot
+Type=simple
 ExecStart=/home/alice/Documents/códigos/rust-codes/alternador-wallpapers/target/release/alternador-wallpapers-release
 
 [Install]
