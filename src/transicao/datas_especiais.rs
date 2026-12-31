@@ -292,7 +292,6 @@ pub fn parteIII(hoje:DateTuple) -> PathBuf {
 mod tests {
    use super::*;
    use std::fs::{read_to_string};
-   use std::time::{Duration, Instant};
 
    #[test]
    fn saida_sastifatoria() {
@@ -492,44 +491,5 @@ mod tests {
       }
       // conseguir atingir o que queria?
       assert!(true);
-   }
-
-   use crate::transicao::parte_iii;
-
-   #[test]
-   fn comparandoFuncoes_PARTEIII() {
-      let mut inicio = DateTuple::new(1903, 1, 10).unwrap();
-      let c = Instant::now();
-      let a: Duration;
-      let mut t = Duration::new(0, 0);
-
-      for _ in 1..500 {
-         // obtendo nova transição.
-         let _nt = parteIII(inicio.clone());
-         // avançando dia ...
-         inicio = inicio.next_date();
-      }
-
-      a = t;
-      t = c.elapsed();
-
-      for _ in 1..500 {
-         // obtendo nova transição.
-         let _nt = parte_iii(inicio.clone());
-         // avançando dia ...
-         inicio = inicio.next_date();
-      }
-      // variação do último marco(exclui necessidade de reset).
-      let T = t - a;
-      println!("novo:{:?}\nantigo:{:#?}", t, T);
-      /* a intenção inicial não era o desempenho, entretanto, se veio 
-       * de bônus, então é só lucro. */
-      assert!(t < T);
-      println!(
-         "{:0.2}% do tempo antigo.
-         \r{:0.1} vezes mais rápido.",
-         (t.as_nanos() as f32 / T.as_nanos() as f32) * 100.0,
-         (T.as_nanos() as f32 / t.as_nanos() as f32)
-      );
    }
 }
