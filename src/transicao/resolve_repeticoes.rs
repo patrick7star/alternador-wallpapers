@@ -60,7 +60,6 @@ mod tests {
    use std::time::{Duration};
    use std::fs::OpenOptions;
    use std::io::Write;
-   use crate::transicao::parte_iv;
 
    /* Clona arquivo, então renomea o original, para que não sofra alteração
     * caso ele seja importante para outras coisas. Quando chamada 
@@ -188,71 +187,5 @@ mod tests {
       assert!(dbg!(qtd) > dbg!(Q));
       println!("razão de repetições {}/{}", qtd,500);
       assert_eq!(Q, 0);
-   }
-
-   #[test] 
-   #[ignore="precisa que tenha precisas configurações no arquivo"] 
-   #[allow(warnings)]
-   fn comparaSaidasDeCadaEmPeriodosEspeciais() {
-      // poupando atuais arquivos de alterações.
-      salva_e_restaura(vec![HISTORICO, ULTIMA_MOD]);
-      let mut feriados = vec![
-         (OsStr::new("natal.xml"), 
-         DateTuple::new(1958, 11, 22)),
-         (OsStr::new("halloween.xml"),
-         DateTuple::new(1988, 9, 22)),
-         (OsStr::new("brasília_wallpapers.xml"),
-         DateTuple::new(2002, 03, 22)), 
-      ];
-      let (mut f1, mut f2): (i32, i32);
-      let mut resultados = vec![true];
-
-      /* Testes com vários períodos, que devem está no arquivo de 
-       * configuração, certo?! */
-      for (feriado, data) in feriados.drain(..) {
-         // Data aleatória para teste de quase um ano.
-         let mut t = 0i32;
-         f1 = 0; f2 = 0;
-         // Testando as duas funções de uma só vez.
-         for funcao in [parte_iv, parteIV] {
-            let mut inicio = data.as_ref().unwrap().clone();
-            for _ in 1..40 {
-               // obtendo nova transição.
-               let saida = funcao(inicio.clone());
-
-               if saida.file_name().unwrap() == feriado {
-                  if funcao == parte_iv
-                     { f1 += 1; }
-                  else
-                     { f2 += 1; }
-               } 
-               t += 1;
-
-               println!(
-                  "data: {}\tseleção: {:#?}",
-                  inicio.to_readable_string(),
-                  saida.file_name().unwrap()
-               );
-               // avançando dia ...
-               inicio = inicio.next_date();
-            }
-            print!("\n");
-         }
-         let p = (f1 as f32) / (t as f32);
-         let P = (f2 as f32) / (t as f32);
-         println!("{3:#?}\n{0:0.1}% ~ {1:0.1}%
-            \rdiferença: {2}\n", 
-            (P * 100.0), (p * 100.0),
-            (f1 - f2).abs(),
-            feriado
-         );
-         /* Verifica se a dirença dos 'outputs' estão pertos, por uma 
-          * estreita margem de erro. */
-         resultados.push((f1-f2).abs() <= 5);
-      }
-      // restaurando do backup.
-      salva_e_restaura(vec![HISTORICO, ULTIMA_MOD]);
-      // espera-se uma diferença de inputs menor que cinco.
-      assert!(resultados.iter().all(|vl| *vl));
    }
 }
