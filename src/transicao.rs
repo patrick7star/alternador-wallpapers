@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::ffi::{OsString, OsStr};
 use std::process::{Output, Command};
 // Própria lib.
-use super:: banco_de_dados::{grava_escolha, le_escolha};
+use super:: banco_de_dados::{le_escolha};
 use crate::constantes::{RAIZ, PYTHON};
 // Bibliotecas externas:
 pub use date_time::date_tuple::DateTuple;
@@ -142,201 +142,6 @@ fn avalia_booleano(percentual: f32, valor: bool) -> bool {
       { valor }
 }
 
-/* 
- * Faz uma seleção levando transições de 
- * datas especiais em consideração na seleção.
- * Usa a função acima em consideração na 
- * seleção randômica.
-*/
-#[allow(dead_code)]
-fn parte_iii(hoje:DateTuple) -> PathBuf {
-   // obtem uma transição antes.
-   let transicao = parte_ii();
-   /* trabalha, inicialmente, em dois casos
-    * especiais: Halloween e Natal.  */
-   let mes = hoje.get_month();
-   let dia = hoje.get_date();
-   let ano = hoje.get_year();
-
-   // Halloween ou próximo dele.
-   let e_periodo_de_halloween:bool = {
-      let periodo = (
-         DateTuple::new(ano, 9, 28).unwrap(),
-         DateTuple::new(ano, 10, 31).unwrap()
-      );
-      let valor_logico = {
-         (dia >= 28 && mes == 9) ||
-         (dia >= 1 && dia <= 31 && mes == 10) 
-      };
-      match percentual(hoje.clone(), periodo) {
-         Some(p) => {
-            avalia_booleano(p, valor_logico)
-         } None => 
-            { valor_logico }
-      }
-   };
-   // Natal ou próximo dele.
-   let e_periodo_de_natal: bool = {
-      let periodo = (
-         DateTuple::new(ano, mes, 1).unwrap(),
-         DateTuple::new(ano, mes, 25).unwrap()
-      );
-      
-      // baseado no período de conclusão.
-      match percentual(hoje.clone(), periodo) {
-         Some(p) => {
-            avalia_booleano(p, mes == 12 && dia >= 1 && dia <= 25 )
-         } None => 
-            { mes == 12 && dia >= 1 && dia <= 25 }
-      }
-   };
-   // Aniversário de Brasília.
-   let e_aniversario_de_brasilia:bool = {
-      let periodo = (
-         DateTuple::new(ano, mes, 10).unwrap(),
-         DateTuple::new(ano, mes, 21).unwrap()
-      );
-      let valor_logico = {
-         mes == 4 && 
-         dia >= 10 && 
-         dia <= 21
-      };
-      match percentual(hoje.clone(), periodo) {
-         Some(p) => {
-            avalia_booleano(p, valor_logico)
-         } None => 
-            { valor_logico }
-      }
-   };
-
-   // adicionando raíz ...
-   let mut caminho:PathBuf = PathBuf::new();
-   caminho.push(RAIZ);
-   if e_periodo_de_halloween { 
-      caminho.push("halloween");
-      caminho.push("halloween.xml");
-      return caminho;
-   } else if e_periodo_de_natal { 
-      caminho.push("natal");
-      caminho.push("natal.xml");
-      return caminho;
-   } else if e_aniversario_de_brasilia { 
-      caminho.push("brasília_wallpapers");
-      caminho.push("brasília_wallpapers.xml");
-      return caminho;
-   } else { 
-      // todos demais caem neste caso.
-      let mut nova = transicao;
-      let mut nome:&str = {
-         nova.as_path()
-         .file_name()
-         .unwrap()
-         .to_str()
-         .unwrap()
-      };
-      let exclusao:[&'static str; 3]; 
-      exclusao = [
-         "natal.xml", 
-         "halloween.xml", 
-         "brasília_wallpapers.xml"
-      ];
-      while nome == "natal.xml" || 
-      nome == "halloween.xml" ||
-      nome == exclusao[2] 
-      { 
-         nova = parte_ii();
-         nome = {
-            nova.as_path()
-            .file_name()
-            .unwrap()
-            .to_str()
-            .unwrap()
-         };
-      }
-      return nova; 
-   }
-}
-
-/* tentanto reduzir repetições seguidas na 
- * seleção aleatória.
- */
-#[allow(dead_code)]
-fn parte_iv(hoje:DateTuple) -> PathBuf {
-   let mut nova_transicao = parte_iii(hoje.clone());
-   // o que foi selecionado anterior.
-   match le_escolha() {
-      Ok(selecao_anterior) => {
-         // não pode ser igual para não causar eventos repetidos.
-         while selecao_anterior == nova_transicao {
-            /* caso seja algum dos períodos comemorativos
-             * quebrar o laço, e seguir em frente. */
-            let nome_arquivo = {
-               selecao_anterior
-               .as_path()
-               .file_name()
-               .unwrap()
-            };
-            let periodos_de_excecoes:bool = {
-               nome_arquivo == "natal.xml" ||
-               nome_arquivo == "halloween.xml" ||
-               nome_arquivo == "brasília_wallpapers.xml"
-            };
-            if periodos_de_excecoes { break; }
-            nova_transicao = parte_iii(hoje.clone());
-         }
-      },
-      Err(erro) => 
-         { println!("\nERROR:{} ... continuando mesmo assim", erro); }
-   };
-   // grava opção a retornar.
-   grava_escolha(nova_transicao.clone());
-   return nova_transicao;
-}
-
-/* Ajusta encaixe da melhor, baseado na transição que foi escolhida. */
-fn parte_v(caminho:PathBuf) -> PathBuf {
-   let caminho_i = caminho.as_path();
-   let nome = caminho_i.file_name().unwrap();
-
-   // ambiente que está inserido.
-   let ambiente = match env::var("XDG_CURRENT_DESKTOP") {
-      Ok(a) => {
-         if a == "ubuntu:GNOME" || a == "GNOME"
-            { "org.gnome.desktop.background" }
-         else if a == "MATE"
-            { "org.mate.background" }
-         else
-            { panic!("não implementado para tal ambiente!"); }
-      } Err(_) => 
-         { panic!("não implementado para tal ambiente!"); }
-   };
-
-   // melhor opção baseado na transição.
-   let opcao:&str;
-   if nome == OsStr::new("food_wallpapers.xml")
-      { opcao = "zoom"; }
-   else if nome == OsStr::new("brasília_wallpapers.xml")
-      { opcao = "zoom"; }
-   else if nome == OsStr::new("sombrio_wallpapers.xml")
-      { opcao = "zoom"; }
-   else 
-      { opcao = "stretched"; }
-
-   // rodando comando que troca opção da imagem ...
-   Command::new("gsettings")
-   .arg("set")
-   .arg(ambiente)
-   .arg("picture-options")
-   .arg(opcao)
-   .spawn()
-   .unwrap()
-   .wait()
-   .unwrap();
-
-   // retornando caminho obtido ...
-   return caminho;
-} 
-
 /* Função específica para um sistema e um ambiente gráfico. Muda tanto para 
  * o modo 'dark' como o 'light', também muda a visualização para uma que 
  * estica o wallpaper. */
@@ -373,26 +178,11 @@ fn muda_wallpaper_no_ambiente_mate_ubuntu(input: &Path)
  * que é passada como argumento. */
 fn executa_transicao_de_wallpaper(input: PathBuf, input_a: PathBuf) {
 	let caminho = input.as_path();
-
-   match env::var("XDG_CURRENT_DESKTOP")
-	{
-		Ok(ambiente_grafico) => {
-         if ambiente_grafico.contains("GNOME")
-            { muda_wallpaper_no_ambiente_gnome_fedora(caminho); }
-			else if ambiente_grafico == "MATE"
-				{ muda_wallpaper_no_ambiente_mate_ubuntu(caminho); }
-			else { 
-            panic!(
-               "não implementado para tal ambiente '{}'!", 
-               ambiente_grafico
-            ); 
-         }
-		} Err(erro_msg) => { panic!("Possível error: {erro_msg:}"); }
-	};
-
 	/* Mensagem explicando o que foi realizado acima. */
 	let nova_selecao = input.file_name().unwrap();
 	let ultima_selecao = input_a.file_name().unwrap();
+
+   muda_wallpaper_no_ambiente_gnome_fedora(caminho);
    println!(
       "\nAlternância transição-de-wallpapers automaticamente acionada.
       \r\tSeleção anterior: {:?}
@@ -405,7 +195,7 @@ fn executa_transicao_de_wallpaper(input: PathBuf, input_a: PathBuf) {
   * transição-de-wallpapers já pré-configurada. */
 pub fn alterna_transicao() {
    let data_de_hoje = DateTuple::today();
-   let nova_transicao = parte_v(resolve_repeticoes::parteIV(data_de_hoje));
+   let nova_transicao = resolve_repeticoes::parteIV(data_de_hoje);
 	
 	if let Ok(ultima_selecao) = le_escolha() {
 		executa_transicao_de_wallpaper
@@ -463,10 +253,9 @@ pub fn duracao_atual_transicao() -> Duration {
 #[cfg(test)]
 mod tests {
    use super::*;
-   use std::fs::remove_file;
    extern crate utilitarios;
+
    use utilitarios::legivel::tempo_legivel;
-   use crate::BD1;
 
    #[test]
    fn verifica_xmls_filtrados() {
@@ -491,48 +280,6 @@ mod tests {
          );
       }
       assert!(true);
-   }
-
-   #[test]
-   fn selecao_baseado_em_datas_comemorativas() {
-      let mut inicio = DateTuple::new(1983, 3, 1).unwrap();
-      for _ in 1..330 {
-         // obtendo nova transição.
-         let nt = parte_iii(inicio.clone());
-         println!(
-            "data: {}\nseleção: {:#?}\n",
-            inicio.to_readable_string(),
-            nt.file_name().unwrap()
-         );
-         // avançando dia ...
-         inicio = inicio.next_date();
-      }
-      // conseguir atingir o que queria?
-      assert!(true);
-   }
-
-   #[test]
-   fn tenta_reduzir_repeticoes_seguidas() {
-      // deletando banco de dados para não misturar as coisas.
-      match remove_file(BD1) {
-         Ok(_) => { println!("arquivo excluido com sucesso."); }
-         Err(_) => { println!("o arquivo não existe!"); }
-      };
-      // data aleatória para teste de quase um ano.
-      let mut inicio = DateTuple::new(1983, 3, 1).unwrap();
-      for _ in 1..330 {
-         // obtendo nova transição.
-         let nt = parte_iv(inicio.clone());
-         println!(
-            "data: {}\nseleção: {:#?}\n",
-            inicio.to_readable_string(),
-            nt.file_name().unwrap()
-         );
-         // avançando dia ...
-         inicio = inicio.next_date();
-      }
-      // conseguir atingir o que queria?
-      assert!(false);
    }
 
    #[test]
