@@ -69,8 +69,15 @@ fn pausa_aleatoria() {
    let minutos = {
       if cfg!(debug_assertions)
          { sortear::u64(3..=32) }
-      else
-         { sortear::u64(10*60..=15*60) }
+      else { 
+         match var("PAUSA_ENCURTADA")
+         {
+            // Se a variável for definia en curta para alguns segundos.
+            Ok(_) => {  sortear::u64(5..=30) }
+            // Apenas o caso normal de volta.
+            Err(_) => { sortear::u64(10*60..=15*60) }
+         }
+      }
    };
    let limite = Duration::from_secs(minutos);
    let timer = Instant::now();
@@ -124,7 +131,9 @@ fn aplica_checagem(resposta: bool) -> char {
 
 /** Verificação e configuração de variáveis, diretórios, e etc. */
 fn checagem_e_configuracao_do_ambiente() {
-   let inputs = ["RUST_CODES", "XDG_CURRENT_DESKTOP"];
+   let inputs = ["RUST_CODES", "XDG_CURRENT_DESKTOP", "XDG_SESSION_DESKTOP",
+      "DESKTOP_SESSION","GDMSESSION" 
+   ];
 
    desenha_cabecalho("Checagem de variáveis de ambientes estão okay");
 
@@ -157,7 +166,7 @@ fn checagem_e_configuracao_do_ambiente() {
    let resposta = o_programa_de_transicao_existe(GSETTINGS);
    println!("{} {:.>52}", GSETTINGS, aplica_checagem(resposta));
 
-   let caminho = linque::computa_caminho("ativo");
+   let caminho = linque::computa_caminho("./data/ativo");
    let resposta = caminho.exists();
    println!("(Named pipe){} {:.>13}", caminho.display(), aplica_checagem(resposta));
 
