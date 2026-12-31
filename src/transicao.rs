@@ -163,6 +163,7 @@ fn muda_wallpaper_no_ambiente_gnome_fedora(input: &Path)
 }
 
 // O mesmo que acima, porém pensado e testado para o ambiente Ubuntu MATE.
+#[allow(dead_code)]
 fn muda_wallpaper_no_ambiente_mate_ubuntu(input: &Path)
 {
    let esquema = "org.mate.background";
